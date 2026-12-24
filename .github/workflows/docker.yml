@@ -30,7 +30,6 @@ on:
 
 env:
     REGISTRY: ghcr.io
-    IMAGE_NAME: ${{ github.repository }}
 
 jobs:
     # The platform matrix is chosen per event, so a `main` push does not pay for
@@ -41,7 +40,18 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             matrix: ${{ steps.platforms.outputs.matrix }}
+            image: ${{ steps.image.outputs.name }}
         steps:
+            # GHCR rejects a repository path that is not lowercase.
+            # github.repository keeps the owner's display case, so this fork's
+            # Kawadian/pl_mail would be pushed as ghcr.io/Kawadian/pl_mail and
+            # the registry would refuse it. The published name is the lowercase
+            # form, ghcr.io/kawadian/pl_mail.
+            - name: Name the image in lowercase
+              id: image
+              shell: bash
+              run: echo "name=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
             - name: Choose platforms for this event
               id: platforms
               shell: bash
@@ -91,7 +101,7 @@ jobs:
               id: meta
               uses: docker/metadata-action@v6
               with:
-                  images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+                  images: ${{ env.REGISTRY }}/${{ needs.setup.outputs.image }}
 
             - name: Build and push by digest
               id: build
@@ -109,9 +119,9 @@ jobs:
                   build-args: |
                       APP_VERSION=${{ steps.meta.outputs.version }}
                       APP_COMMIT=${{ github.sha }}
-                      APP_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+                      APP_IMAGE=${{ env.REGISTRY }}/${{ needs.setup.outputs.image }}
                   provenance: false
-                  outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
+                  outputs: type=image,name=${{ env.REGISTRY }}/${{ needs.setup.outputs.image }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
                   # Scoped per architecture: a shared scope would have the two
                   # jobs evicting each other's layers on every run.
                   cache-from: type=gha,scope=frankenphp_prod-${{ matrix.arch }}
@@ -139,7 +149,7 @@ jobs:
     # merge for them.
     merge:
         runs-on: ubuntu-latest
-        needs: build
+        needs: [setup, build]
         if: github.event_name != 'pull_request'
         permissions:
             contents: read
@@ -167,7 +177,7 @@ jobs:
               id: meta
               uses: docker/metadata-action@v6
               with:
-                  images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+                  images: ${{ env.REGISTRY }}/${{ needs.setup.outputs.image }}
                   # This fork publishes `latest` from `main` and from a manual
                   # dispatch, so an install can follow ghcr.io/kawadian/pl_mail
                   # without waiting for a version tag. The commit SHA is tagged
@@ -184,11 +194,11 @@ jobs:
               working-directory: ${{ runner.temp }}/digests
               run: |
                   docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-                    $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
+                    $(printf '${{ env.REGISTRY }}/${{ needs.setup.outputs.image }}@sha256:%s ' *)
 
             - name: Inspect image
               run: |
-                  docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+                  docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ needs.setup.outputs.image }}:${{ steps.meta.outputs.version }}
 
     # The GitHub Release of a `v*` tag, its notes cut out of CHANGELOG.md by
     # bin/release-notes.sh. Nothing is built or attached: the image above is the
