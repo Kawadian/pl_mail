@@ -362,6 +362,91 @@ final class CalDavEventConverterTest extends TestCase
         self::assertSame(2, substr_count($ics, 'BEGIN:VEVENT'), 'the master and the one moved instance');
     }
 
+    public function testAnInstanceWithItsOwnNotesAndPlaceKeepsThemOnTheOverride(): void
+    {
+        $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+            . "BEGIN:VEVENT\r\nUID:weekly-1\r\nDTSTART;TZID=Europe/Berlin:20260804T100000\r\n"
+            . "DTEND;TZID=Europe/Berlin:20260804T103000\r\nSUMMARY:Standup\r\n"
+            . "DESCRIPTION:Series notes\r\nLOCATION:Room 3\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\n"
+            . "BEGIN:VEVENT\r\nUID:weekly-1\r\nRECURRENCE-ID;TZID=Europe/Berlin:20260811T100000\r\n"
+            . "DTSTART;TZID=Europe/Berlin:20260811T100000\r\nDTEND;TZID=Europe/Berlin:20260811T103000\r\n"
+            . "SUMMARY:Standup\r\nDESCRIPTION:Bring the laptop\r\nLOCATION:Room 9\r\nEND:VEVENT\r\n"
+            . "END:VCALENDAR\r\n";
+
+        $event = $this->converter()->toRemoteEvent($ics, '/c/1.ics', null);
+        $patch = $event?->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00'] ?? [];
+
+        self::assertSame('Bring the laptop', $patch['description'] ?? null);
+        self::assertSame('Room 9', $patch['locations']['1']['name'] ?? null);
+        self::assertSame('Series notes', $event?->jscalendar['description'] ?? null);
+    }
+
+    public function testTheOverridesNotesAndPlaceGoBackOutWithTheInstance(): void
+    {
+        $event = CalDavFixture::event(jscalendar: [
+            'description'         => 'Series notes',
+            'recurrenceRules'     => [['@type' => 'RecurrenceRule', 'frequency' => 'weekly']],
+            'recurrenceOverrides' => [
+                '2026-08-11T10:00:00' => [
+                    '@type'       => 'Event',
+                    'start'       => '2026-08-11T10:00:00',
+                    'duration'    => 'PT30M',
+                    'description' => 'Bring the laptop',
+                    'locations'   => ['1' => ['@type' => 'Location', 'name' => 'Room 9']],
+                ],
+            ],
+        ]);
+
+        $ics = $this->converter()->toIcs($event);
+
+        self::assertStringContainsString('DESCRIPTION:Bring the laptop', $ics);
+        self::assertStringContainsString('LOCATION:Room 9', $ics);
+        self::assertStringContainsString('RECURRENCE-ID;TZID=Europe/Berlin:20260811T100000', $ics);
+    }
+
+    public function testAnInstanceThatClearedItsNotesAndPlaceWritesThemEmpty(): void
+    {
+        $event = CalDavFixture::event(jscalendar: [
+            'description'         => 'Series notes',
+            'recurrenceRules'     => [['@type' => 'RecurrenceRule', 'frequency' => 'weekly']],
+            'recurrenceOverrides' => [
+                '2026-08-11T10:00:00' => [
+                    '@type'       => 'Event',
+                    'start'       => '2026-08-11T10:00:00',
+                    'duration'    => 'PT30M',
+                    'description' => '',
+                    'locations'   => [],
+                ],
+            ],
+        ]);
+
+        $ics = $this->converter()->toIcs($event);
+
+        self::assertSame(2, substr_count($ics, 'BEGIN:VEVENT'));
+        self::assertStringContainsString("DESCRIPTION:\r\nLOCATION:\r\nRECURRENCE-ID;TZID=Europe/Berlin:20260811T100000", $ics);
+        self::assertStringContainsString('DESCRIPTION:Series notes', $ics);
+        self::assertStringContainsString('LOCATION:Room 3', $ics);
+    }
+
+    public function testAnInstanceThatClearedItsNotesAndPlaceKeepsTheClearOnTheOverride(): void
+    {
+        $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+            . "BEGIN:VEVENT\r\nUID:weekly-1\r\nDTSTART;TZID=Europe/Berlin:20260804T100000\r\n"
+            . "DTEND;TZID=Europe/Berlin:20260804T103000\r\nSUMMARY:Standup\r\n"
+            . "DESCRIPTION:Series notes\r\nLOCATION:Room 3\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\n"
+            . "BEGIN:VEVENT\r\nUID:weekly-1\r\nRECURRENCE-ID;TZID=Europe/Berlin:20260811T100000\r\n"
+            . "DTSTART;TZID=Europe/Berlin:20260811T100000\r\nDTEND;TZID=Europe/Berlin:20260811T103000\r\n"
+            . "SUMMARY:Standup\r\nDESCRIPTION:\r\nLOCATION:\r\nEND:VEVENT\r\n"
+            . "END:VCALENDAR\r\n";
+
+        $event = $this->converter()->toRemoteEvent($ics, '/c/1.ics', null);
+        $patch = $event?->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00'] ?? [];
+
+        self::assertSame('', $patch['description'] ?? null);
+        self::assertSame([], $patch['locations'] ?? null);
+        self::assertSame('Series notes', $event?->jscalendar['description'] ?? null);
+    }
+
     public function testARuleFromTheServerIsWrittenBackUnchangedWhenNothingLocalReplacedIt(): void
     {
         $event = CalDavFixture::event(jscalendar: ['plmail:rrule' => 'FREQ=WEEKLY;BYDAY=TU,TH']);

@@ -594,6 +594,28 @@ final readonly class CalendarPuller
             $patch['status'] = EventStatus::Cancelled->value;
         }
 
+        // Notes and place, only when this instance actually differs from the
+        // series. A remote that copies the master's description onto every
+        // occurrence would otherwise file a patch that looks like a rewrite
+        // and then keep the old text after the series itself is edited.
+        if (true === array_key_exists('description', $jscalendar) && true === is_string($jscalendar['description'])) {
+            $masterDescription = $master->jscalendar['description'] ?? '';
+            $masterDescription = true === is_string($masterDescription) ? $masterDescription : '';
+
+            if ($jscalendar['description'] !== $masterDescription) {
+                $patch['description'] = $jscalendar['description'];
+            }
+        }
+
+        if (true === array_key_exists('locations', $jscalendar)) {
+            $remoteLocation = $this->location($jscalendar) ?? '';
+            $masterLocation = (string) ($master->location ?? '');
+
+            if ($remoteLocation !== $masterLocation) {
+                $patch['locations'] = true === is_array($jscalendar['locations']) ? $jscalendar['locations'] : [];
+            }
+        }
+
         return $patch;
     }
 

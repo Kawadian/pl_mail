@@ -10,6 +10,7 @@ use App\Domain\DTO\Calendar\RemoteInstance;
 use App\Domain\Enum\Calendar\CalendarRole;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
+use App\Entity\Calendar\CalendarEventOccurrence;
 use App\Entity\User\User;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Service\Calendar\Alert\AlertReader;
@@ -260,6 +261,163 @@ final class CalendarPullerTest extends KernelTestCase
         self::assertSame(1, $this->rowCount());
         self::assertContains('2026-08-11 16:00', $this->startsOf($event));
         self::assertNotContains('2026-08-11 10:00', $this->startsOf($event));
+    }
+
+    public function testACalDavInstanceKeepsTheNotesAndPlaceItWasGiven(): void
+    {
+        $remote = $this->calDav($this->weeklyIcs(<<<'ICS'
+            BEGIN:VEVENT
+            UID:weekly-1
+            RECURRENCE-ID;TZID=Europe/Berlin:20260811T100000
+            DTSTART;TZID=Europe/Berlin:20260811T100000
+            DTEND;TZID=Europe/Berlin:20260811T103000
+            SUMMARY:Standup
+            DESCRIPTION:Bring the laptop
+            LOCATION:Room 9
+            END:VEVENT
+            ICS));
+
+        self::assertNotNull($remote);
+        $this->apply([$remote]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'https://dav.example.com/c/weekly.ics');
+
+        self::assertNotNull($event);
+        self::assertSame(
+            'Bring the laptop',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null,
+        );
+        self::assertSame(
+            'Room 9',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations']['1']['name'] ?? null,
+        );
+        $occurrence = $this->occurrenceAt($event, '2026-08-11 10:00');
+
+        self::assertInstanceOf(CalendarEventOccurrence::class, $occurrence);
+        self::assertSame('Bring the laptop', $event->descriptionAt($occurrence->recurrenceId));
+        self::assertSame('Room 9', $event->locationAt($occurrence->recurrenceId));
+    }
+
+    public function testAGoogleInstanceKeepsTheNotesAndPlaceItWasGiven(): void
+    {
+        $this->apply([$this->google($this->googleSeries())]);
+
+        $instance                 = $this->googleMovedInstance();
+        $instance['description']  = 'Bring the laptop';
+        $instance['location']     = 'Room 9';
+        $this->apply([$this->google($instance)]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'ev-1');
+
+        self::assertNotNull($event);
+        self::assertSame(
+            'Bring the laptop',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null,
+        );
+        self::assertSame(
+            'Room 9',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations']['1']['name'] ?? null,
+        );
+        self::assertNull($event->location, 'the series keeps the place it had');
+    }
+
+    public function testAGoogleInstanceKeepsNotesAndAPlaceThatWereCleared(): void
+    {
+        $series                = $this->googleSeries();
+        $series['description'] = 'Series notes';
+        $series['location']    = 'Room 3';
+        $this->apply([$this->google($series)]);
+
+        $instance                = $this->googleMovedInstance();
+        $instance['description'] = '';
+        $instance['location']    = '';
+        $this->apply([$this->google($instance)]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'ev-1');
+
+        self::assertNotNull($event);
+        self::assertSame('', $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null);
+        self::assertSame([], $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations'] ?? null);
+        self::assertSame('Series notes', $event->jscalendar['description'] ?? null);
+        self::assertSame('Room 3', $event->location);
+        $occurrence = $this->occurrenceAt($event, '2026-08-11 16:00');
+        self::assertInstanceOf(CalendarEventOccurrence::class, $occurrence);
+        self::assertSame('', $event->descriptionAt($occurrence->recurrenceId));
+        self::assertNull($event->locationAt($occurrence->recurrenceId));
+    }
+
+    public function testAGraphInstanceKeepsTheNotesAndPlaceItWasGiven(): void
+    {
+        $this->apply([$this->graph($this->graphSeries())]);
+
+        $exception             = $this->graphException();
+        $exception['body']     = ['contentType' => 'text', 'content' => 'Bring the laptop'];
+        $exception['location'] = ['displayName' => 'Room 9'];
+        $this->apply([$this->graph($exception, 'MASTER', '2026-08-11T08:00:00Z')]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'MASTER');
+
+        self::assertNotNull($event);
+        self::assertSame(
+            'Bring the laptop',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null,
+        );
+        self::assertSame(
+            'Room 9',
+            $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations']['1']['name'] ?? null,
+        );
+    }
+
+    public function testAGraphInstanceKeepsNotesAndAPlaceThatWereCleared(): void
+    {
+        $series           = $this->graphSeries();
+        $series['body']   = ['contentType' => 'text', 'content' => 'Series notes'];
+        $series['location'] = ['displayName' => 'Room 3'];
+        $this->apply([$this->graph($series)]);
+
+        $exception             = $this->graphException();
+        $exception['body']     = ['contentType' => 'text', 'content' => ''];
+        $exception['location'] = ['displayName' => ''];
+        $this->apply([$this->graph($exception, 'MASTER', '2026-08-11T08:00:00Z')]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'MASTER');
+
+        self::assertNotNull($event);
+        self::assertSame('', $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null);
+        self::assertSame([], $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations'] ?? null);
+        self::assertSame('Series notes', $event->jscalendar['description'] ?? null);
+        self::assertSame('Room 3', $event->location);
+    }
+
+    public function testACalDavInstanceKeepsNotesAndAPlaceThatWereCleared(): void
+    {
+        $ics = str_replace(
+            "SUMMARY:Standup\r\nRRULE",
+            "SUMMARY:Standup\r\nDESCRIPTION:Series notes\r\nLOCATION:Room 3\r\nRRULE",
+            $this->weeklyIcs(<<<'ICS'
+            BEGIN:VEVENT
+            UID:weekly-1
+            RECURRENCE-ID;TZID=Europe/Berlin:20260811T100000
+            DTSTART;TZID=Europe/Berlin:20260811T100000
+            DTEND;TZID=Europe/Berlin:20260811T103000
+            SUMMARY:Standup
+            DESCRIPTION:
+            LOCATION:
+            END:VEVENT
+            ICS),
+        );
+        $remote = $this->calDav($ics);
+
+        self::assertNotNull($remote);
+        $this->apply([$remote]);
+
+        $event = $this->events->findOneByRemoteId($this->calendar, 'https://dav.example.com/c/weekly.ics');
+
+        self::assertNotNull($event);
+        self::assertSame('', $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['description'] ?? null);
+        self::assertSame([], $event->jscalendar['recurrenceOverrides']['2026-08-11T10:00:00']['locations'] ?? null);
+        self::assertSame('Series notes', $event->jscalendar['description'] ?? null);
+        self::assertSame('Room 3', $event->location);
     }
 
     public function testACancelledInstanceStopsBeingDrawnWithoutTakingTheSeriesWithIt(): void

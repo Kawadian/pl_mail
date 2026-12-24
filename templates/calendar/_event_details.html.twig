@@ -24,6 +24,7 @@ Accepts:
   timeZone      string|null       — the event's own zone, shown when it has one
   displayZone   string|false      — false for all-day; see the controller
   recurrenceId  string|null
+  instanceRecurrenceId DateTimeInterface|null — the occurrence's original start, for its notes
   source        Message|null      — newest APPLIED claim, not the first
   returnTo      string|null
 
@@ -36,10 +37,11 @@ provenance link carries it too.
 {# The Teams block (join link, IDs, dial-in, forty lines of help links) is
    lifted out of the description and drawn as the meeting card below; what is
    left is what a person wrote. See OnlineMeetingReader. #}
-{% set described = calendar_event_description(event) %}
+{% set described = calendar_event_description(event, instanceRecurrenceId|default(null)) %}
 {% set description = described.body %}
 {% set meeting = described.meeting %}
 {% set participants = jscal.participants|default({}) %}
+{% set event_location = location is defined ? location : event.location %}
 
 <turbo-frame id="modal" class="flex-1 min-h-0 flex flex-col">
     <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-5 space-y-5">
@@ -101,12 +103,12 @@ provenance link carries it too.
 
         {# ── The facts it has ───────────────────────────────────────────── #}
         <dl class="space-y-3 text-sm">
-            {% if event.location is not empty %}
+            {% if event_location is not empty %}
                 <div class="flex gap-3">
                     <dt class="w-24 shrink-0 text-xs uppercase tracking-wide text-ink-faint pt-0.5">
                         {{ 'calendar.event.location'|trans }}
                     </dt>
-                    <dd class="min-w-0 flex-1 text-ink break-words">{{ event.location }}</dd>
+                    <dd class="min-w-0 flex-1 text-ink break-words">{{ event_location }}</dd>
                 </div>
             {% endif %}
 

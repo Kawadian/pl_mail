@@ -33,15 +33,15 @@ final class CalendarMeetingExtension extends AbstractExtension
         ];
     }
 
-    public function describe(CalendarEvent $event): EventDescription
+    public function describe(CalendarEvent $event, ?\DateTimeInterface $recurrenceId = null): EventDescription
     {
         $jscalendar  = $event->jscalendar;
-        $description = $jscalendar['description'] ?? '';
+        $description = $event->descriptionAt($recurrenceId);
 
         return $this->reader->read(
-            \is_string($description) ? $description : '',
+            $description,
             $jscalendar,
-            $event->location,
+            $event->locationAt($recurrenceId),
         );
     }
 }

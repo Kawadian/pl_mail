@@ -351,17 +351,19 @@ final class CalendarController extends AbstractController
         $source = $this->sourceLinks->findLatestAppliedMessageByEvent([$event])[(int) $event->id] ?? null;
 
         return $this->render('calendar/_event_details.html.twig', [
-            'event'        => $event,
-            'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
-            'startsAt'     => $startsAt->setTimezone($zone),
-            'endsAt'       => $endsAt->setTimezone($zone),
+            'event'                 => $event,
+            'title'                 => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
+            'location'              => null === $instance ? $event->location : $this->instances->locationOf($event, $instance),
+            'startsAt'              => $startsAt->setTimezone($zone),
+            'endsAt'                => $endsAt->setTimezone($zone),
             // Named only where it is the event's own clock: an instant in UTC is
             // shown on the reader's (CalendarTimeResolver::eventZone()).
-            'timeZone'     => $zone->getName() === $event->timeZone ? $event->timeZone : null,
-            'displayZone'  => true === $event->isAllDay ? false : $zone->getName(),
-            'recurrenceId' => $this->instances->identify($instance),
-            'source'       => $source,
-            'returnTo'     => $this->returnTo($request),
+            'timeZone'              => $zone->getName() === $event->timeZone ? $event->timeZone : null,
+            'displayZone'           => true === $event->isAllDay ? false : $zone->getName(),
+            'recurrenceId'          => $this->instances->identify($instance),
+            'instanceRecurrenceId'  => $instance?->recurrenceId,
+            'source'                => $source,
+            'returnTo'              => $this->returnTo($request),
         ]);
     }
 
@@ -380,6 +382,10 @@ final class CalendarController extends AbstractController
             'event'        => $event,
             'copies'       => $this->copies->optionsFor($event, $this->currentUser()),
             'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
+            'location'     => null === $instance ? (string) $event->location : (string) $this->instances->locationOf($event, $instance),
+            'description'  => null === $instance
+                ? (string) ($event->jscalendar['description'] ?? '')
+                : $this->instances->descriptionOf($event, $instance),
             'startsAt'     => $startsAt->setTimezone($zone),
             'endsAt'       => $endsAt->setTimezone($zone),
             'timeZone'     => (true === $event->isAllDay ? $this->time->zoneFor($this->currentUser()) : $zone)->getName(),
@@ -639,6 +645,8 @@ final class CalendarController extends AbstractController
                     $request->request->getString('title') ?: 'Untitled',
                     $copyStart,
                     $copyEnd,
+                    $request->request->getString('description'),
+                    $request->request->getString('location'),
                 );
 
                 continue;

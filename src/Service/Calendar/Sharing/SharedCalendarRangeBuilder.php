@@ -31,14 +31,14 @@ use DateTimeZone;
  * What each view means by "a page" is CalendarView::range()'s answer, which is
  * the same method the authenticated calendar's reader asks — so the two
  * calendars cannot end up disagreeing about how many days a week has or which
- * Monday a month grid starts on. What is left here is the three things that are
+ * Sunday a month grid starts on. What is left here is the three things that are
  * true of a SHARED calendar and of no other: the window, the clamping, and
  * paging that stops at the window's edges.
  *
  * ── Why the arithmetic is here and not in Twig ────────────────────────────
  *
  * Every part of it is date arithmetic in the owner's zone across a possible DST
- * boundary — the day walk, "which Monday", "is today in the window", the
+ * boundary — the day walk, "which Sunday", "is today in the window", the
  * exclusive end. The rule this codebase keeps, stated in CalendarRangeReader and
  * in ShareLinkReader, is that a template doing that gets one day a year wrong.
  *
@@ -166,7 +166,7 @@ final readonly class SharedCalendarRangeBuilder
      * The focus, normalised to what this view means by an anchor — so that a
      * step is a step and not a rollover. `+1 month` on the 31st is 3 March and
      * PHP will do it silently; from the first of the month it is the month
-     * after, every time. A week is anchored on its own Monday for the same
+     * after, every time. A week is anchored on its own Sunday for the same
      * reason — two anchors in the same week must produce the same page, or the
      * "next" link from a Wednesday would land on the following Wednesday and
      * draw a week overlapping the one it came from.
@@ -175,7 +175,7 @@ final readonly class SharedCalendarRangeBuilder
     {
         return match ($which) {
             CalendarView::Month        => $focus->modify('first day of this month'),
-            CalendarView::Week         => $focus->modify('monday this week'),
+            CalendarView::Week         => CalendarView::startOfWeek($focus),
             CalendarView::Day,
             CalendarView::Agenda       => $focus,
         };
@@ -369,7 +369,7 @@ final readonly class SharedCalendarRangeBuilder
      * The anchor one page either side, or null when that page publishes nothing.
      *
      * The step is taken on the normalised anchor — the first of a month, the
-     * Monday of a week — so a month step is a month and not a rollover onto the
+     * Sunday of a week — so a month step is a month and not a rollover onto the
      * 3rd of March.
      */
     private function step(

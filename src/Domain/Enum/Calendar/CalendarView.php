@@ -86,7 +86,7 @@ enum CalendarView: string
      * days of this week that have already happened are the least useful thing
      * a week view can spend its columns on — in the docked pane, where seven
      * columns do not fit, they pushed today off to the right. It is labelled
-     * "7 days" for that reason. Month keeps its Monday: a grid of weeks is
+     * "7 days" for that reason. Month starts on Sunday: a grid of weeks is
      * what a month view is. The public shared page builds its own range and
      * keeps a real week (SharedCalendarRangeBuilder).
      */
@@ -102,13 +102,29 @@ enum CalendarView: string
                 $anchor->modify('+7 days')->setTime(0, 0),
             ],
             self::Month => [
-                $anchor->modify('first day of this month')->modify('monday this week')->setTime(0, 0),
-                $anchor->modify('first day of this month')->modify('monday this week')->modify('+42 days')->setTime(0, 0),
+                self::startOfWeek($anchor->modify('first day of this month')),
+                self::startOfWeek($anchor->modify('first day of this month'))->modify('+42 days'),
             ],
             self::Agenda => [
                 $anchor->setTime(0, 0),
                 $anchor->modify('+30 days')->setTime(0, 0),
             ],
         };
+    }
+
+    /**
+     * The Sunday of the week $day falls in, at local midnight.
+     *
+     * PHP's "sunday this week" follows the Monday-start week, so on a Sunday
+     * it is the Sunday that has not happened yet. Counting back from `w`
+     * (0 = Sunday) is the arithmetic the month grid and the shared week both
+     * need, and it is the same answer on every day of the week.
+     */
+    public static function startOfWeek(\DateTimeImmutable $day): \DateTimeImmutable
+    {
+        $midnight = $day->setTime(0, 0);
+        $offset   = (int) $midnight->format('w');
+
+        return 0 === $offset ? $midnight : $midnight->modify(sprintf('-%d days', $offset));
     }
 }

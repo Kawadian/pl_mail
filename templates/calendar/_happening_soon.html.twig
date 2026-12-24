@@ -237,7 +237,7 @@ empty panel.
                                            card is one click too far for that. The words are on
                                            the title and for screen readers; the row is too
                                            narrow for "Join Teams meeting" beside the name. #}
-                                        {% set row_meeting = calendar_event_description(row.event).meeting %}
+                                        {% set row_meeting = calendar_event_description(row.event, row.occurrence.recurrenceId).meeting %}
                                         {% if row_meeting is not null %}
                                             {% set row_join = ('calendar.details.meeting.join.' ~ row_meeting.provider.value)|trans %}
                                             <a href="{{ row_meeting.joinUrl }}" target="_blank" rel="noopener noreferrer"

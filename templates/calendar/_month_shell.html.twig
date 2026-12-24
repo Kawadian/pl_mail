@@ -14,7 +14,7 @@ identity of this application's calendar. Copied into a second file it drifts on
 the first change to either, and the public page ends up looking like a calendar
 from a different product — which is exactly the complaint that produced it.
 
-Always six weeks, never five-or-six. Callers hand over 42 keys from the Monday
+Always six weeks, never five-or-six. Callers hand over 42 keys from the Sunday
 on or before the first, so the grid does not change height between months — a
 calendar that reflows as you page through it is disorienting, and it means the
 surrounding layout never has to reserve for the taller case.
@@ -32,7 +32,7 @@ Embed it, do not include it:
     {% endembed %}
 
 Variables:
-  dayKeys          list<string>  42 keys, Y-m-d, Monday first
+  dayKeys          list<string>  42 keys, Y-m-d, Sunday first
   days             map           keyed by those; a MISSING key means the cell is
                                  outside the range the caller is publishing,
                                  which is not the same as an empty one

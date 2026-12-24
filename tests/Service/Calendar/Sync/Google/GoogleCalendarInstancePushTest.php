@@ -124,6 +124,63 @@ final class GoogleCalendarInstancePushTest extends TestCase
         );
     }
 
+    public function testAnInstanceWithItsOwnNotesAndPlaceCarriesThemToGoogle(): void
+    {
+        $fixture = new GoogleDriverFixture(
+            GoogleDriverFixture::json(['id' => 'ev-1']),
+            GoogleDriverFixture::json(['items' => [['id' => 'inst-1']]]),
+            GoogleDriverFixture::json(['id' => 'inst-1']),
+        );
+
+        $fixture->driver->push(
+            GoogleDriverFixture::calendar(),
+            $this->series(['2026-08-11T10:00:00' => [
+                '@type'       => 'Event',
+                'start'       => '2026-08-11T10:00:00',
+                'description' => 'Bring the laptop',
+                'locations'   => ['1' => ['@type' => 'Location', 'name' => 'Room 9']],
+            ]]),
+        );
+
+        $payload = $fixture->payload(2);
+
+        self::assertSame('Bring the laptop', $payload['description'] ?? null);
+        self::assertSame('Room 9', $payload['location'] ?? null);
+        self::assertSame('Standup', $payload['summary'] ?? null);
+        self::assertSame(
+            ['dateTime' => '2026-08-11T10:30:00+02:00', 'timeZone' => 'Europe/Berlin'],
+            $payload['end'] ?? null,
+            'notes of their own do not change how long the instance is',
+        );
+    }
+
+    public function testAnInstanceThatClearedItsNotesAndPlaceSendsThemEmpty(): void
+    {
+        $fixture = new GoogleDriverFixture(
+            GoogleDriverFixture::json(['id' => 'ev-1']),
+            GoogleDriverFixture::json(['items' => [['id' => 'inst-1']]]),
+            GoogleDriverFixture::json(['id' => 'inst-1']),
+        );
+
+        $event = $this->series(['2026-08-11T10:00:00' => [
+            '@type'       => 'Event',
+            'start'       => '2026-08-11T10:00:00',
+            'description' => '',
+            'locations'   => [],
+        ]]);
+        $jscalendar                = $event->jscalendar;
+        $jscalendar['description'] = 'Series notes';
+        $event->jscalendar         = $jscalendar;
+        $event->location           = 'Room 3';
+
+        $fixture->driver->push(GoogleDriverFixture::calendar(), $event);
+
+        $payload = $fixture->payload(2);
+
+        self::assertSame('', $payload['description'] ?? null);
+        self::assertSame('', $payload['location'] ?? null);
+    }
+
     public function testAnExcludedInstanceIsCancelledOnTheInstanceRatherThanOnTheSeries(): void
     {
         // Sent against the series this would call the whole meeting off, which

@@ -91,6 +91,56 @@ final class GraphCalendarInstancePushTest extends TestCase
         self::assertSame('Standup', $payload['subject']);
     }
 
+    public function testAnInstanceWithItsOwnNotesAndPlaceCarriesThemToGraph(): void
+    {
+        $series   = $this->json(['id' => 'MASTER', '@odata.etag' => 'W/"9"']);
+        $instance = $this->json(['id' => 'OCC-AUG11']);
+        $http     = new MockHttpClient([$series, $instance]);
+
+        $event = $this->series(['2026-08-11T10:00:00' => [
+            '@type'       => 'Event',
+            'start'       => '2026-08-11T10:00:00',
+            'description' => 'Bring the laptop',
+            'locations'   => ['1' => ['@type' => 'Location', 'name' => 'Room 9']],
+        ]]);
+
+        $event->remoteInstances = ['OCC-AUG11' => '2026-08-11T08:00:00Z'];
+
+        $this->driver($http)->push($this->calendar(), $event);
+
+        $payload = $this->payload($instance);
+
+        self::assertSame('Bring the laptop', $payload['body']['content'] ?? null);
+        self::assertSame('Room 9', $payload['location']['displayName'] ?? null);
+        self::assertSame('Standup', $payload['subject'] ?? null);
+    }
+
+    public function testAnInstanceThatClearedItsNotesAndPlaceSendsThemEmpty(): void
+    {
+        $series   = $this->json(['id' => 'MASTER', '@odata.etag' => 'W/"9"']);
+        $instance = $this->json(['id' => 'OCC-AUG11']);
+        $http     = new MockHttpClient([$series, $instance]);
+
+        $event = $this->series(['2026-08-11T10:00:00' => [
+            '@type'       => 'Event',
+            'start'       => '2026-08-11T10:00:00',
+            'description' => '',
+            'locations'   => [],
+        ]]);
+        $jscalendar                = $event->jscalendar;
+        $jscalendar['description'] = 'Series notes';
+        $event->jscalendar         = $jscalendar;
+        $event->location           = 'Room 3';
+        $event->remoteInstances    = ['OCC-AUG11' => '2026-08-11T08:00:00Z'];
+
+        $this->driver($http)->push($this->calendar(), $event);
+
+        $payload = $this->payload($instance);
+
+        self::assertSame('', $payload['body']['content'] ?? null);
+        self::assertSame('', $payload['location']['displayName'] ?? null);
+    }
+
     public function testTheRecordedIdIsMatchedOnTheOriginalStartAndNotOnAnyOtherOccurrence(): void
     {
         // The map holds one entry per occurrence Graph has named — a weekly

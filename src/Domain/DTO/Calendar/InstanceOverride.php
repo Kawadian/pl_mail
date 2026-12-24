@@ -71,6 +71,12 @@ final readonly class InstanceOverride
      * @param DateTimeImmutable $endsAt        UTC, exclusive
      * @param string|null       $title         the name this instance was given,
      *                                         null when it was never renamed
+     * @param string|null       $description   the notes this instance was given,
+     *                                         null when the patch does not say
+     * @param string|null       $location      the place this instance was given,
+     *                                         null when the patch does not say
+     *                                         (an empty string is a cleared place)
+     * @param bool              $statesLocation whether the patch owns the place
      */
     public function __construct(
         public string            $key,
@@ -79,6 +85,9 @@ final readonly class InstanceOverride
         public DateTimeImmutable $startsAt,
         public DateTimeImmutable $endsAt,
         public ?string           $title,
+        public ?string           $description = null,
+        public ?string           $location = null,
+        public bool              $statesLocation = false,
     ) {
     }
 
@@ -139,14 +148,19 @@ final readonly class InstanceOverride
 
             $instanceStart = $moved ?? $originalStart;
             $title         = $patch['title'] ?? null;
+            $description   = $patch['description'] ?? null;
+            $statesPlace   = true === array_key_exists('locations', $patch);
 
             $rest[] = new self(
-                key:           $key,
-                originalStart: $originalStart,
-                isExcluded:    true === ($patch['excluded'] ?? false),
-                startsAt:      $instanceStart,
-                endsAt:        self::endOf($instanceStart, $patch, $duration),
-                title:         true === is_string($title) && '' !== $title ? $title : null,
+                key:            $key,
+                originalStart:  $originalStart,
+                isExcluded:     true === ($patch['excluded'] ?? false),
+                startsAt:       $instanceStart,
+                endsAt:         self::endOf($instanceStart, $patch, $duration),
+                title:          true === is_string($title) && '' !== $title ? $title : null,
+                description:    true === is_string($description) ? $description : null,
+                location:       true === $statesPlace ? $event->locationAt($originalStart) : null,
+                statesLocation: $statesPlace,
             );
         }
 

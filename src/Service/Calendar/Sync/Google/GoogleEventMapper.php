@@ -238,7 +238,11 @@ final readonly class GoogleEventMapper
             etag:           $etag,
             uid:            $uid,
             isDeleted:      false,
-            jscalendar:     $this->toJsCalendar($item, $uid, $times),
+            // An instance is allowed to say it has no notes or no place. A
+            // master that omitted them never had them; an instance that
+            // omitted them inherited the series, and one that stated them
+            // empty cleared them for that occurrence alone.
+            jscalendar:     $this->toJsCalendar($item, $uid, $times, null !== $seriesRemoteId),
             startsAt:       $times['startsAt'],
             endsAt:         $times['endsAt'],
             // Only when both are known. A moved instance whose originalStartTime
@@ -418,10 +422,14 @@ final readonly class GoogleEventMapper
             return ['status' => self::CANCELLED];
         }
 
+        $seriesDescription = $event->jscalendar['description'] ?? '';
+
         return [
-            'summary' => $override->title ?? (string) $event->title,
-            'start'   => $this->googleTime($event, $override->startsAt),
-            'end'     => $this->googleTime($event, $override->endsAt),
+            'summary'     => $override->title ?? (string) $event->title,
+            'description' => $override->description ?? (true === is_string($seriesDescription) ? $seriesDescription : ''),
+            'location'    => true === $override->statesLocation ? (string) ($override->location ?? '') : (string) ($event->location ?? ''),
+            'start'       => $this->googleTime($event, $override->startsAt),
+            'end'         => $this->googleTime($event, $override->endsAt),
         ];
     }
 
@@ -449,7 +457,7 @@ final readonly class GoogleEventMapper
      *
      * @return array<string,mixed>
      */
-    private function toJsCalendar(array $item, string $uid, array $times): array
+    private function toJsCalendar(array $item, string $uid, array $times, bool $keepEmpty = false): array
     {
         $zone  = $times['timeZone'];
         $local = $times['startsAt']->setTimezone(new DateTimeZone($zone ?? 'UTC'));
@@ -473,16 +481,27 @@ final readonly class GoogleEventMapper
             $jscalendar['showWithoutTime'] = true;
         }
 
-        $description = $this->stringOrNull($item['description'] ?? null);
+        if (true === $keepEmpty && true === array_key_exists('description', $item) && true === is_string($item['description'])) {
+            $jscalendar['description'] = trim($item['description']);
+        } else {
+            $description = $this->stringOrNull($item['description'] ?? null);
 
-        if (null !== $description) {
-            $jscalendar['description'] = $description;
+            if (null !== $description) {
+                $jscalendar['description'] = $description;
+            }
         }
 
-        $location = $this->stringOrNull($item['location'] ?? null);
+        if (true === $keepEmpty && true === array_key_exists('location', $item)) {
+            $location = true === is_string($item['location']) ? trim($item['location']) : '';
+            $jscalendar['locations'] = '' === $location
+                ? []
+                : ['1' => ['@type' => 'Location', 'name' => $location]];
+        } else {
+            $location = $this->stringOrNull($item['location'] ?? null);
 
-        if (null !== $location) {
-            $jscalendar['locations'] = ['1' => ['@type' => 'Location', 'name' => $location]];
+            if (null !== $location) {
+                $jscalendar['locations'] = ['1' => ['@type' => 'Location', 'name' => $location]];
+            }
         }
 
         $virtualLocations = $this->virtualLocationsOf($item);

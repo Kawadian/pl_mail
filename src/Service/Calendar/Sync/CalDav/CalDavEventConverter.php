@@ -539,6 +539,26 @@ final readonly class CalDavEventConverter
                 $patch['title'] = $summary;
             }
 
+            if (true === isset($vevent->DESCRIPTION)) {
+                $description       = trim((string) $vevent->DESCRIPTION);
+                $masterDescription = trim((string) ($master->DESCRIPTION ?? ''));
+
+                if ($description !== $masterDescription) {
+                    $patch['description'] = $description;
+                }
+            }
+
+            if (true === isset($vevent->LOCATION)) {
+                $location       = trim((string) $vevent->LOCATION);
+                $masterLocation = trim((string) ($master->LOCATION ?? ''));
+
+                if ($location !== $masterLocation) {
+                    $patch['locations'] = '' === $location
+                        ? []
+                        : ['1' => ['@type' => 'Location', 'name' => $location]];
+                }
+            }
+
             if (EventStatus::Cancelled === $this->statusOf($vevent, $calendar)) {
                 $patch['status'] = EventStatus::Cancelled->value;
             }
@@ -899,6 +919,27 @@ final readonly class CalDavEventConverter
             ]);
 
             $calendar->add($instance);
+
+            $statesDescription = true === array_key_exists('description', $patch) && true === is_string($patch['description']);
+            $description       = true === $statesDescription
+                ? $patch['description']
+                : (true === is_string($event->jscalendar['description'] ?? null) ? $event->jscalendar['description'] : '');
+
+            // An empty DESCRIPTION is written when this occurrence cleared the
+            // notes. Omitting the property would let the next pull read the
+            // series' notes back onto the instance.
+            if (true === $statesDescription || '' !== $description) {
+                $instance->add('DESCRIPTION', $description);
+            }
+
+            $statesLocation = true === array_key_exists('locations', $patch);
+            $location       = true === $statesLocation
+                ? $event->locationAt($recurrenceId)
+                : $event->location;
+
+            if (true === $statesLocation || (null !== $location && '' !== $location)) {
+                $instance->add('LOCATION', (string) ($location ?? ''));
+            }
 
             $end = $this->instanceEnd($start, $patch, $duration);
 

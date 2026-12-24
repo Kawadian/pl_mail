@@ -104,7 +104,7 @@ Variables:
        path() calls.
 
        `range.focus`, not `range.anchor`: the anchor is normalised to the view —
-       the 1st for a month, Monday for a week — and a switcher built from it
+       the 1st for a month, Sunday for a week — and a switcher built from it
        sent every month reader to day view of the 1st, which on a rolling
        window can be a day the link does not even publish. The focus is the
        date the reader actually asked about, clamped and nothing more. #}
@@ -161,7 +161,7 @@ Variables:
            agenda's endless rolling list, so its two ends are what "where you
            are" means.
 
-           labelKeys: the week here is still Monday to Sunday — see
+           labelKeys: the week here is Sunday to Saturday — see
            SharedCalendarRangeBuilder — so it is not the "7 days" the owner's
            own calendar calls its view. #}
         {% embed 'calendar/_toolbar_shell.html.twig' with {
