@@ -445,4 +445,81 @@ class CalendarEvent
 
         return true === is_string($title) && '' !== $title ? $title : (string) $this->title;
     }
+
+    /**
+     * What one occurrence says in its notes: the text it was given, or the
+     * series'.
+     *
+     * Same lookup as titleAt(). An empty string in the patch is a decision —
+     * this occurrence's notes were cleared — and is returned as such rather
+     * than falling back to the series.
+     */
+    public function descriptionAt(?\DateTimeInterface $recurrenceId): string
+    {
+        $patch = $this->overridePatch($recurrenceId);
+
+        if (null !== $patch && true === array_key_exists('description', $patch) && true === is_string($patch['description'])) {
+            return $patch['description'];
+        }
+
+        $description = $this->jscalendar['description'] ?? '';
+
+        return true === is_string($description) ? $description : '';
+    }
+
+    /**
+     * Where one occurrence is: the place it was given, or the series'.
+     *
+     * A patch that states `locations` owns the answer even when the map is
+     * empty, which is how a cleared place is told from an occurrence that
+     * never had one of its own.
+     */
+    public function locationAt(?\DateTimeInterface $recurrenceId): ?string
+    {
+        $patch = $this->overridePatch($recurrenceId);
+
+        if (null !== $patch && true === array_key_exists('locations', $patch)) {
+            return $this->locationName($patch['locations']);
+        }
+
+        return $this->location;
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function overridePatch(?\DateTimeInterface $recurrenceId): ?array
+    {
+        if (null === $recurrenceId) {
+            return null;
+        }
+
+        $key   = \DateTimeImmutable::createFromInterface($recurrenceId)
+            ->setTimezone($this->localZone())
+            ->format('Y-m-d\TH:i:s');
+        $patch = $this->jscalendar['recurrenceOverrides'][$key] ?? null;
+
+        return true === is_array($patch) ? $patch : null;
+    }
+
+    private function locationName(mixed $locations): ?string
+    {
+        if (false === is_array($locations)) {
+            return null;
+        }
+
+        foreach ($locations as $location) {
+            if (false === is_array($location)) {
+                continue;
+            }
+
+            $name = $location['name'] ?? null;
+
+            if (true === is_string($name) && '' !== $name) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
 }

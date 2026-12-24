@@ -181,8 +181,12 @@ final readonly class GraphEventMapper
             $jscalendar['showWithoutTime'] = true;
         }
 
-        $jscalendar += $this->descriptionOf($event);
-        $jscalendar += $this->locationsOf($event);
+        // An exception is allowed to say it has no notes or no place. A master
+        // that omitted them never had them; an exception that stated them empty
+        // cleared them for that occurrence alone.
+        $keepEmpty = 'exception' === ($event['type'] ?? null);
+        $jscalendar += $this->descriptionOf($event, $keepEmpty);
+        $jscalendar += $this->locationsOf($event, $keepEmpty);
         $jscalendar += $this->virtualLocationsOf($event);
         $jscalendar += $this->freeBusyOf($event);
         $jscalendar += $this->keywordsOf($event);
@@ -278,10 +282,16 @@ final readonly class GraphEventMapper
     {
         $zone = true === $event->isAllDay ? null : $event->localZone()->getName();
 
+        $seriesDescription = $event->jscalendar['description'] ?? '';
+        $description       = $override->description ?? (true === is_string($seriesDescription) ? $seriesDescription : '');
+        $location          = true === $override->statesLocation ? (string) ($override->location ?? '') : (string) ($event->location ?? '');
+
         return [
-            'subject' => $override->title ?? (string) $event->title,
-            'start'   => $this->dateTimeOut($override->startsAt, $zone),
-            'end'     => $this->dateTimeOut($override->endsAt, $zone),
+            'subject'  => $override->title ?? (string) $event->title,
+            'body'     => ['contentType' => 'text', 'content' => $description],
+            'location' => ['displayName' => $location],
+            'start'    => $this->dateTimeOut($override->startsAt, $zone),
+            'end'      => $this->dateTimeOut($override->endsAt, $zone),
         ];
     }
 
@@ -609,7 +619,7 @@ final readonly class GraphEventMapper
      *
      * @return array<string,mixed>
      */
-    private function descriptionOf(array $event): array
+    private function descriptionOf(array $event, bool $keepEmpty = false): array
     {
         $body = $event['body'] ?? null;
 
@@ -617,7 +627,18 @@ final readonly class GraphEventMapper
             return [];
         }
 
-        $content = $this->stringOrNull($body['content'] ?? null);
+        $raw = $body['content'] ?? null;
+
+        if (true === $keepEmpty && true === is_string($raw) && '' === trim($raw)) {
+            $isHtml = 'html' === strtolower((string) ($body['contentType'] ?? 'text'));
+
+            return [
+                'description'            => '',
+                'descriptionContentType' => true === $isHtml ? 'text/html' : 'text/plain',
+            ];
+        }
+
+        $content = $this->stringOrNull($raw);
 
         if (null === $content) {
             return [];
@@ -636,10 +657,19 @@ final readonly class GraphEventMapper
      *
      * @return array<string,mixed>
      */
-    private function locationsOf(array $event): array
+    private function locationsOf(array $event, bool $keepEmpty = false): array
     {
         $location = $event['location'] ?? null;
-        $name     = is_array($location) ? $this->stringOrNull($location['displayName'] ?? null) : null;
+
+        if (true === $keepEmpty && true === is_array($location) && true === array_key_exists('displayName', $location)) {
+            $name = true === is_string($location['displayName']) ? trim($location['displayName']) : '';
+
+            if ('' === $name) {
+                return ['locations' => []];
+            }
+        }
+
+        $name = is_array($location) ? $this->stringOrNull($location['displayName'] ?? null) : null;
 
         if (null === $name) {
             return [];

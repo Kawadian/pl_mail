@@ -145,6 +145,24 @@ final class ShareLinkReaderTest extends KernelTestCase
         self::assertSame('Retrospective', $this->onlyEntry()->title);
     }
 
+    public function testAnOccurrenceWithItsOwnNotesAndPlaceIsSharedWithThose(): void
+    {
+        $event = $this->eventAt('10:00', '11:00');
+
+        $event->jscalendar['recurrenceOverrides'] = ['2026-06-01T10:00:00' => [
+            'description' => 'Bring the signed copy',
+            'locations'   => ['1' => ['@type' => 'Location', 'name' => 'Room 9']],
+        ]];
+
+        $this->link->reveal([ShareDetail::Location, ShareDetail::Description]);
+        $this->em->flush();
+
+        $entry = $this->onlyEntry();
+
+        self::assertSame('Room 9', $entry->location);
+        self::assertSame('Bring the signed copy', $entry->description);
+    }
+
     public function testEachTickUnlocksItsOwnFieldOnly(): void
     {
         $this->eventAt('10:00', '11:00');

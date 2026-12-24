@@ -168,19 +168,17 @@ jobs:
               uses: docker/metadata-action@v6
               with:
                   images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-                  # `latest` used to follow the default branch, so every push
-                  # to main went straight to the tag the README tells people to
-                  # pull — including work in progress, and migrations that run
-                  # automatically on boot. It now moves only on a release tag.
-                  #
-                  # `main` still publishes, under its own name, for anyone who
-                  # wants the tip.
+                  # This fork publishes `latest` from `main` and from a manual
+                  # dispatch, so an install can follow ghcr.io/kawadian/pl_mail
+                  # without waiting for a version tag. The commit SHA is tagged
+                  # as well, so a deploy can pin the image it actually pulled.
                   tags: |
                       type=ref,event=branch
                       type=sha,prefix=sha-
+                      type=sha,format=long
                       type=semver,pattern={{version}}
                       type=semver,pattern={{major}}.{{minor}}
-                      type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+                      type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
 
             - name: Create manifest list and push
               working-directory: ${{ runner.temp }}/digests

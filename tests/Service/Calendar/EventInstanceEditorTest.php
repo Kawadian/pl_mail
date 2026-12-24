@@ -31,9 +31,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   never looks — the occurrence stays exactly as it was and the user's edit
  *   vanishes with no error anywhere.
  *
- *   A patch that is a whole event object rather than a partial states a
- *   location, a description and an all-day flag for that one instance which
- *   nobody chose and which no later reader can tell from a real decision.
+ *   A patch that is a whole event object rather than a partial states an
+ *   all-day flag for that one instance which nobody chose and which no later
+ *   reader can tell from a real decision. Notes and a place are written only
+ *   when this occurrence actually differs from the series.
  *
  *   A second edit of the same instance that stacks instead of replacing leaves
  *   two patches, one of which is a lie about where the occurrence is.
@@ -185,11 +186,8 @@ final class EventInstanceEditorTest extends KernelTestCase
     }
 
     /**
-     * A patch is a partial. The editor posts a whole event — location,
-     * description, calendar, repeat rule — and none of that belongs in the map:
-     * RecurrenceMaterialiser honours start, duration and a cancelled status and
-     * would ignore the rest, so every other key written here would be a
-     * statement about the instance that nobody made and nothing reads.
+     * A patch is a partial. A drag states times and a title and nothing else,
+     * so a move that did not mention notes or a place must not invent them.
      */
     public function testAPatchCarriesOnlyWhatAnOccurrenceCanDraw(): void
     {
@@ -204,6 +202,92 @@ final class EventInstanceEditorTest extends KernelTestCase
 
         self::assertSame(['@type', 'start', 'duration'], array_keys($patch));
         self::assertSame('PT45M', $patch['duration'], 'an instance that moved is routinely also a different length');
+    }
+
+    public function testNotesAndAPlaceAreKeptOnOneOccurrenceWithoutChangingTheSeries(): void
+    {
+        $event = $this->weeklySeries();
+        $start = $this->originalStart(1);
+
+        $this->editor->edit(
+            $event,
+            $this->instanceAt($event, 1),
+            'Standup',
+            $start,
+            $start->modify('+30 minutes'),
+            'Bring the laptop',
+            'Room 9',
+        );
+        $this->em->flush();
+
+        $patch = $event->jscalendar['recurrenceOverrides'][$this->localKey(1)];
+
+        self::assertSame('Bring the laptop', $patch['description'] ?? null);
+        self::assertSame('Room 9', $patch['locations']['1']['name'] ?? null);
+        self::assertSame('Bring the laptop', $this->editor->descriptionOf($event, $this->instanceAt($event, 1)));
+        self::assertSame('Room 9', $this->editor->locationOf($event, $this->instanceAt($event, 1)));
+        self::assertSame('', $this->editor->descriptionOf($event, $this->instanceAt($event, 2)));
+        self::assertNull($event->location);
+    }
+
+    public function testADragDoesNotDropNotesTheOccurrenceAlreadyHas(): void
+    {
+        $event = $this->weeklySeries();
+        $start = $this->originalStart(1);
+
+        $this->editor->edit(
+            $event,
+            $this->instanceAt($event, 1),
+            'Standup',
+            $start,
+            $start->modify('+30 minutes'),
+            'Bring the laptop',
+            'Room 9',
+        );
+        $this->em->flush();
+
+        $moved = $start->setTime(14, 0);
+        $this->editor->edit($event, $this->instanceAt($event, 1), 'Standup', $moved, $moved->modify('+30 minutes'));
+        $this->em->flush();
+
+        $patch = $event->jscalendar['recurrenceOverrides'][$this->localKey(1)];
+
+        self::assertSame('Bring the laptop', $patch['description'] ?? null);
+        self::assertSame('Room 9', $patch['locations']['1']['name'] ?? null);
+    }
+
+    public function testClearingTheNotesOfOneOccurrenceDoesNotClearTheSeries(): void
+    {
+        $event = $this->weeklySeries();
+        $start = $this->originalStart(1);
+
+        $jscalendar                = $event->jscalendar;
+        $jscalendar['description'] = 'Series notes';
+        $event->jscalendar         = $jscalendar;
+        $event->location           = 'Room 3';
+        $this->em->flush();
+
+        $this->editor->edit(
+            $event,
+            $this->instanceAt($event, 1),
+            'Standup',
+            $start,
+            $start->modify('+30 minutes'),
+            '',
+            '',
+        );
+        $this->em->flush();
+
+        $patch = $event->jscalendar['recurrenceOverrides'][$this->localKey(1)];
+
+        self::assertSame('', $patch['description'] ?? null);
+        self::assertSame([], $patch['locations'] ?? null);
+        self::assertSame('', $this->editor->descriptionOf($event, $this->instanceAt($event, 1)));
+        self::assertNull($this->editor->locationOf($event, $this->instanceAt($event, 1)));
+        self::assertSame('Series notes', $this->editor->descriptionOf($event, $this->instanceAt($event, 2)));
+        self::assertSame('Room 3', $this->editor->locationOf($event, $this->instanceAt($event, 2)));
+        self::assertSame('Series notes', $event->jscalendar['description'] ?? null);
+        self::assertSame('Room 3', $event->location);
     }
 
     /**

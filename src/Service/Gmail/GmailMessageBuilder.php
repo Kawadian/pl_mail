@@ -413,7 +413,15 @@ final class GmailMessageBuilder
      */
     private function toUtf8(string $bytes, array $part): string
     {
-        if (1 === preg_match('/[\x80-\xFF]/', $bytes) && true === mb_check_encoding($bytes, 'UTF-8')) {
+        // ISO-2022-JP is seven-bit and uses ESC (`\x1B`) to shift into JIS, so
+        // a body that still carries that escape is genuine legacy bytes even
+        // when mbstring would also accept it as UTF-8. Already-converted UTF-8
+        // from Gmail has high bytes and no ESC.
+        if (
+            false === str_contains($bytes, "\x1B")
+            && 1 === preg_match('/[\x80-\xFF]/', $bytes)
+            && true === mb_check_encoding($bytes, 'UTF-8')
+        ) {
             return CharsetHelper::ensureUtf8($bytes);
         }
 

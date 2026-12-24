@@ -86,6 +86,7 @@ final class CalendarDayKeysWestOfUtcTest extends WebTestCase
 
         $cells = $crawler->filter('[data-calendar-grid="month"] [data-day]');
         self::assertCount(42, $cells);
+        self::assertSame('2026-11-01', $cells->first()->attr('data-day'), 'November 2026 starts on a Sunday');
 
         $today = (new DateTimeImmutable('today', new DateTimeZone(self::ZONE)))->format('Y-m-d');
 

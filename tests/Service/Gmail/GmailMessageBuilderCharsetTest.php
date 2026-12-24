@@ -105,6 +105,19 @@ final class GmailMessageBuilderCharsetTest extends KernelTestCase
         self::assertSame('<p>Grüße 🎉</p>', $message->bodyHtml);
     }
 
+    /** ASCII is valid in every charset this path sees, and must stay ASCII. */
+    public function testAnAsciiBodyIsUnchanged(): void
+    {
+        $message = $this->build($this->payload(
+            charset: 'ISO-2022-JP',
+            text: 'Hello from the bank',
+            html: '<p>Hello from the bank</p>',
+        ));
+
+        self::assertSame('Hello from the bank', $message->bodyText);
+        self::assertSame('<p>Hello from the bank</p>', $message->bodyHtml);
+    }
+
     /**
      * #1234: Gmail converts these bodies to UTF-8 itself and leaves the label.
      * Converted once more, the text was question marks and half-width katakana.

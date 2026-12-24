@@ -23,14 +23,14 @@ use DateTimeZone;
  * with the object they are drawn from.
  *
  * **A patch is a partial, and that is the whole discipline here.** It carries
- * `start`, `duration`, `title` and `status` — the four things an occurrence row
- * can actually draw — and nothing else. Writing a whole event object into the
- * map, which is the obvious shortcut when the editor has already posted every
- * field, would state a location, a description and an all-day flag for that one
- * instance that nothing reads and that the next reader has no way to tell from a
- * decision the user made. `title` is written only when it differs from the
- * series', for the same reason: a patch that repeats the series' own title is a
- * claim that this instance was renamed.
+ * `start`, `duration`, `title`, `description`, `locations` and `status` — the
+ * things an occurrence can differ in — and nothing else. Writing a whole event
+ * object into the map, which is the obvious shortcut when the editor has
+ * already posted every field, would state an all-day flag for that one
+ * instance that nothing reads and that the next reader has no way to tell from
+ * a decision the user made. `title`, `description` and `locations` are written
+ * only when they differ from the series', for the same reason: a patch that
+ * repeats the series' own notes is a claim that this instance was rewritten.
  *
  * The key is the instance's ORIGINAL start, never where it was moved to, and it
  * is spelled by RecurrenceRuleConverter::overrideKey() rather than here. That is
@@ -148,6 +148,16 @@ final readonly class EventInstanceEditor
         return $event->titleAt($this->originalStartOf($event, $instance));
     }
 
+    public function descriptionOf(CalendarEvent $event, CalendarEventOccurrence $instance): string
+    {
+        return $event->descriptionAt($this->originalStartOf($event, $instance));
+    }
+
+    public function locationOf(CalendarEvent $event, CalendarEventOccurrence $instance): ?string
+    {
+        return $event->locationAt($this->originalStartOf($event, $instance));
+    }
+
     /**
      * The series' new times when the editor was opened on ONE occurrence and
      * the user chose "all events" anyway.
@@ -184,13 +194,19 @@ final readonly class EventInstanceEditor
     }
 
     /**
-     * Move, lengthen or rename one instance.
+     * Move, lengthen, rename or rewrite one instance.
      *
      * $startsAt and $endsAt are where the instance is going, as instants; the
      * patch states the start as a LocalDateTime in the SERIES' zone, because
      * that is the zone RecurrenceMaterialiser reads it back in. An instance
      * moved while its editor was open in another zone would otherwise land at
      * the right wall-clock time in the wrong place.
+     *
+     * $description and $location are null when the caller is not stating them
+     * — a drag, which has no field for either — and the existing patch keeps
+     * whatever it already said. The editor always states both, including an
+     * empty string, so clearing the notes of one occurrence is a change this
+     * method can write.
      */
     public function edit(
         CalendarEvent           $event,
@@ -198,18 +214,27 @@ final readonly class EventInstanceEditor
         string                  $title,
         DateTimeImmutable       $startsAt,
         DateTimeImmutable       $endsAt,
+        ?string                 $description = null,
+        ?string                 $location = null,
     ): void {
         $zone = $this->materialiser->zoneOf($event);
+        $key  = $this->keyOf($event, $instance, $zone);
+
+        // Start from the patch already filed for this instance so a drag, or a
+        // save that only moved the times, cannot drop notes or a place the
+        // occurrence already had. An exclusion is not kept: editing a cancelled
+        // instance is putting it back.
+        $existing = $event->jscalendar['recurrenceOverrides'][$key] ?? [];
+        $patch    = true === is_array($existing) ? $existing : [];
+        unset($patch['excluded']);
 
         // A JSCalendar LocalDateTime — no offset, no trailing Z (RFC 8984
         // §4.1.2) — which is the same shape overrideKey() writes and the same
         // shape CalendarPuller::patchOf() gives an instance arriving from a
         // remote. RecurrenceMaterialiser reads all of them the same way.
-        $patch = [
-            '@type'    => 'Event',
-            'start'    => $startsAt->setTimezone($zone)->format('Y-m-d\TH:i:s'),
-            'duration' => $this->writer->isoDuration($endsAt->getTimestamp() - $startsAt->getTimestamp()),
-        ];
+        $patch['@type']    = 'Event';
+        $patch['start']    = $startsAt->setTimezone($zone)->format('Y-m-d\TH:i:s');
+        $patch['duration'] = $this->writer->isoDuration($endsAt->getTimestamp() - $startsAt->getTimestamp());
 
         // Only when it differs. A patch that repeats the series' own title says
         // this instance was renamed, and a later rename of the series would then
@@ -217,11 +242,36 @@ final readonly class EventInstanceEditor
         // screen to explain why.
         if ($title !== (string) $event->title) {
             $patch['title'] = $title;
+        } else {
+            unset($patch['title']);
+        }
+
+        if (null !== $description) {
+            $seriesDescription = $event->jscalendar['description'] ?? '';
+            $seriesDescription = true === is_string($seriesDescription) ? $seriesDescription : '';
+
+            if ($description !== $seriesDescription) {
+                $patch['description'] = $description;
+            } else {
+                unset($patch['description']);
+            }
+        }
+
+        if (null !== $location) {
+            $seriesLocation = (string) ($event->location ?? '');
+
+            if ($location !== $seriesLocation) {
+                $patch['locations'] = '' === $location
+                    ? []
+                    : ['1' => ['@type' => 'Location', 'name' => $location]];
+            } else {
+                unset($patch['locations']);
+            }
         }
 
         // Merged, not replaced: the other instances' patches are other
         // decisions the user made and this edit says nothing about them.
-        $this->writer->overrideInstances($event, [$this->keyOf($event, $instance, $zone) => $patch]);
+        $this->writer->overrideInstances($event, [$key => $patch]);
         $this->writer->markLocallyChanged($event);
     }
 

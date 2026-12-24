@@ -41,7 +41,7 @@ back button does the obvious thing, and the range behind it stays one indexed qu
 |---|---|
 | **Day** | The one day. |
 | **7 days** | The seven days from today — or from the day you moved to. Today comes first, because the days of this week that are already over are the least useful thing to spend columns on. The address still says `week`. |
-| **Month** | Six weeks, starting on the Monday of the week the 1st falls in — so the days spilling in from the neighbouring months are shown, as a month grid always does. |
+| **Month** | Six weeks, starting on the Sunday of the week the 1st falls in — so the days spilling in from the neighbouring months are shown, as a month grid always does. |
 | **Agenda** | A rolling list of the next 30 days, skipping the empty time between entries. |
 
 The toolbar above the grid holds **Previous**, **Today** and **Next**, the date or range you are
@@ -212,7 +212,7 @@ already had. **Apply to** then offers two answers.
 **This event** changes only the occurrence you opened. Nothing happens to the series or to any other
 instance — the change is filed against the series as a patch, keyed by where the rule originally put
 that instance, so editing the same occurrence twice updates the patch rather than stacking a second
-one beside it.
+one beside it. The times, the title, the notes and the place can each differ on that one occurrence.
 
 **All events** changes the series. This is the one that surprises people, so it is worth stating what
 it does to the times: because the editor was showing *that occurrence's* times, the fields are read
@@ -226,8 +226,8 @@ be looking at.
 Two limits follow from how a per-occurrence edit is stored:
 
 - **Reminders belong to the whole event.** The editor says so where you would otherwise expect the
-  scope radio to apply: a save scoped to *This event* writes the times and the title for that
-  occurrence and leaves the reminders exactly as they were on the series.
+  scope radio to apply: a save scoped to *This event* writes the times, the title, the notes and
+  the place for that occurrence and leaves the reminders exactly as they were on the series.
 - **One occurrence cannot be added to a calendar it is not on.** Ticking a new calendar under
   *This event* is refused whole, with *One occurrence cannot be added to a calendar on its own.
   Choose "All events" to put this meeting on another calendar.* There is no row for a single

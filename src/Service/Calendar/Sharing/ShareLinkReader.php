@@ -313,9 +313,9 @@ final readonly class ShareLinkReader
             isAllDay:     $event->isAllDay,
             uid:          $this->syntheticUid($link, $occurrence),
             title:        true === $shows(ShareDetail::Title) ? $this->text($event->titleAt($occurrence->recurrenceId)) : null,
-            location:     true === $shows(ShareDetail::Location) ? $this->text($event->location) : null,
+            location:     true === $shows(ShareDetail::Location) ? $this->text($event->locationAt($occurrence->recurrenceId)) : null,
             description:  true === $shows(ShareDetail::Description)
-                ? $this->text($this->stringField($event->jscalendar, 'description'))
+                ? $this->text($event->descriptionAt($occurrence->recurrenceId))
                 : null,
             participants: true === $shows(ShareDetail::Participants) ? $this->participantsOf($event->jscalendar) : [],
         );

@@ -1,4 +1,4 @@
-<!-- translated-from: features/calendar.md sha1:009c997d8c5fbf2b97a7cace8f4b167bb2f8461e -->
+<!-- translated-from: features/calendar.md sha1:e38af5eab93f8c5098e140e1d5901ab604c4a5af -->
 
 # Kalender
 
@@ -45,7 +45,7 @@ bleibt eine einzige indizierte Abfrage.
 |---|---|
 | **Tag** | Den einen Tag. |
 | **7 Tage** | Die sieben Tage ab heute — oder ab dem Tag, zu dem du gesprungen bist. Heute steht vorn, denn die Tage dieser Woche, die schon vorbei sind, sind das Unnützeste, wofür man Spalten ausgeben kann. In der Adresse steht weiterhin `week`. |
-| **Monat** | Sechs Wochen, beginnend am Montag der Woche, in die der Erste fällt — die Tage, die aus den Nachbarmonaten hereinragen, werden also gezeigt, wie ein Monatsraster das immer tut. |
+| **Monat** | Sechs Wochen, beginnend am Sonntag der Woche, in die der Erste fällt — die Tage, die aus den Nachbarmonaten hereinragen, werden also gezeigt, wie ein Monatsraster das immer tut. |
 | **Agenda** | Eine fortlaufende Liste der nächsten 30 Tage, die die leere Zeit zwischen den Einträgen überspringt. |
 
 Die Werkzeugleiste über dem Raster trägt **Zurück**, **Heute** und **Weiter**, das Datum oder den
@@ -237,7 +237,8 @@ Antworten an.
 **Diesen Termin** ändert nur die geöffnete Termininstanz. Der Serie und jeder anderen Instanz
 geschieht nichts — die Änderung wird als Korrektur gegen die Serie abgelegt, geschlüsselt danach, wo
 die Regel diese Instanz ursprünglich hingelegt hat, sodass ein zweites Bearbeiten derselben Instanz
-die Korrektur aktualisiert, statt eine zweite danebenzustellen.
+die Korrektur aktualisiert, statt eine zweite danebenzustellen. Zeiten, Titel, Notizen und Ort
+können sich an genau dieser einen Instanz unterscheiden.
 
 **Alle Termine** ändert die Serie. Das ist die Antwort, die überrascht, deshalb lohnt es sich zu
 sagen, was sie mit den Zeiten tut: Weil der Editor die Zeiten *dieser Termininstanz* zeigte, werden
@@ -253,8 +254,8 @@ Aus der Art, wie eine Änderung an einer einzelnen Instanz gespeichert wird, fol
 
 - **Erinnerungen gehören zum ganzen Termin.** Der Editor sagt das an genau der Stelle, an der du
   sonst erwarten würdest, dass die Auswahl für den Geltungsbereich greift: Ein Speichern mit
-  *Diesen Termin* schreibt die Zeiten und den Titel für diese Termininstanz und lässt die
-  Erinnerungen genau so, wie sie an der Serie waren.
+  *Diesen Termin* schreibt die Zeiten, den Titel, die Notizen und den Ort für diese Termininstanz
+  und lässt die Erinnerungen genau so, wie sie an der Serie waren.
 - **Eine einzelne Termininstanz lässt sich nicht in einen Kalender legen, in dem sie nicht steht.**
   Einen neuen Kalender unter *Diesen Termin* anzuhaken, wird ganz abgelehnt, mit *Ein einzelner
   Termin lässt sich nicht allein in einen Kalender legen. Wähle „Alle Termine“, um diesen Termin in

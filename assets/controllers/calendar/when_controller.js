@@ -460,7 +460,7 @@ export default class extends Controller {
         const L = this.labelsValue;
         const first = this.view ?? this.firstOfMonth(day);
         const view = this.dateOf(first);
-        const gridStart = first - ((view.getUTCDay() + 6) % 7);
+        const gridStart = first - view.getUTCDay();
         const title = this.format(view, { month: "long", year: "numeric" });
 
         let heads = "";

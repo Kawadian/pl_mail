@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  *
  * The builder reads nothing and owns no redaction, so what is worth asserting
  * here is entirely arithmetic — and it is exactly the arithmetic that is wrong
- * one day a year when a template does it: six weeks from the right Monday, seven
+ * one day a year when a template does it: six weeks from the right Sunday, seven
  * columns from the right one, the window's edge in the owner's zone rather than
  * the server's, and a date off a public URL that cannot walk out of the window.
  *
@@ -48,25 +48,34 @@ final class SharedCalendarRangeBuilderTest extends TestCase
 
     // ── The month, which this page had before it had any others ───────────────
 
-    public function testAMonthIsAlwaysSixWeeksFromAMonday(): void
+    public function testAMonthIsAlwaysSixWeeksFromASunday(): void
     {
         // August 2026 begins on a Saturday, so the grid has to reach back into
         // July — the case a naive "first of the month" walk gets wrong.
         $page = $this->build($this->window('2026-08-01', '2026-08-31'), CalendarView::Month, '2026-08-01');
 
         self::assertCount(self::CELLS, $page->days);
-        self::assertSame('2026-07-27', $page->days[0]->date);
-        self::assertSame('2026-09-06', $page->days[self::CELLS - 1]->date);
-        self::assertSame(1, (int) new DateTimeImmutable($page->days[0]->date)->format('N'));
+        self::assertSame('2026-07-26', $page->days[0]->date);
+        self::assertSame('2026-09-05', $page->days[self::CELLS - 1]->date);
+        self::assertSame(0, (int) new DateTimeImmutable($page->days[0]->date)->format('w'));
     }
 
-    /** A month that already starts on a Monday is not dragged back a week. */
-    public function testAMonthStartingOnAMondayStartsThere(): void
+    /** A month that already starts on a Sunday is not dragged back a week. */
+    public function testAMonthStartingOnASundayStartsThere(): void
+    {
+        // February 2026 begins on a Sunday.
+        $page = $this->build($this->window('2026-02-01', '2026-02-28'), CalendarView::Month, '2026-02-15');
+
+        self::assertSame('2026-02-01', $page->days[0]->date);
+    }
+
+    /** A month that starts on a Monday still reaches back to the Sunday before. */
+    public function testAMonthStartingOnAMondayStartsOnTheSundayBefore(): void
     {
         // June 2026 begins on a Monday.
         $page = $this->build($this->window('2026-06-01', '2026-06-30'), CalendarView::Month, '2026-06-15');
 
-        self::assertSame('2026-06-01', $page->days[0]->date);
+        self::assertSame('2026-05-31', $page->days[0]->date);
     }
 
     /**
@@ -200,20 +209,20 @@ final class SharedCalendarRangeBuilderTest extends TestCase
     // ── The three views the page did not used to have ─────────────────────────
 
     /**
-     * Seven columns from the anchor's own Monday, and only the ones the window
+     * Seven columns from the anchor's own Sunday, and only the ones the window
      * covers are placed — an unplaced column is what the shell draws as "not
      * shared" rather than as twenty-four free hours.
      */
     public function testAWeekIsSevenColumnsAndOnlyTheSharedOnesArePlaced(): void
     {
-        // The window is Mon 10 to Fri 14, so the Saturday and Sunday of the same
-        // week are drawn and unpublished.
+        // The window is Mon 10 to Fri 14, so the Sunday before and the Saturday
+        // after are drawn and unpublished.
         $page = $this->build($this->window(self::MONDAY, '2026-08-14'), CalendarView::Week, '2026-08-12');
 
-        self::assertSame(self::MONDAY, $page->anchor->format('Y-m-d'), 'a week is anchored on its own Monday');
+        self::assertSame('2026-08-09', $page->anchor->format('Y-m-d'), 'a week is anchored on its own Sunday');
         self::assertCount(7, $page->days);
-        self::assertSame(self::MONDAY, $page->days[0]->date);
-        self::assertSame('2026-08-16', $page->days[6]->date);
+        self::assertSame('2026-08-09', $page->days[0]->date);
+        self::assertSame('2026-08-15', $page->days[6]->date);
 
         self::assertSame(
             [self::MONDAY, '2026-08-11', '2026-08-12', '2026-08-13', '2026-08-14'],
@@ -323,7 +332,7 @@ final class SharedCalendarRangeBuilderTest extends TestCase
         $window = $this->window(self::MONDAY, '2026-08-14');
 
         $week = $this->build($window, CalendarView::Week, '2026-08-12');
-        self::assertNull($week->previous, 'the week before a Monday-start window was offered');
+        self::assertNull($week->previous, 'the week before a window that starts on Monday was offered');
         self::assertNull($week->next);
 
         $first = $this->build($window, CalendarView::Day, self::MONDAY);
