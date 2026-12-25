@@ -3144,9 +3144,9 @@ header:
         label: 'Gebruikersmenu voor %email%'
         profile: Profiel
         rerun_setup: 'Instellen opnieuw doorlopen'
-        unseen_logs:
-            danger: '%count% nieuwe fouten in het logboek'
-            warn: '%count% nieuwe waarschuwingen in het logboek'
+        active_alerts:
+            danger: '%count% actieve problemen op deze installatie'
+            warn: '%count% actieve problemen op deze installatie'
         settings: Instellingen
         sign_out: Uitloggen
         signed_in_as: 'Ingelogd als'

@@ -3481,9 +3481,9 @@ header:
         label: Benutzermenü für %email%
         profile: Profil
         rerun_setup: Einrichtung erneut starten
-        unseen_logs:
-            danger: '%count% neue Fehler im Protokoll'
-            warn: '%count% neue Warnungen im Protokoll'
+        active_alerts:
+            danger: '%count% aktive Probleme auf dieser Installation'
+            warn: '%count% aktive Probleme auf dieser Installation'
         settings: Einstellungen
         sign_out: Abmelden
         signed_in_as: Angemeldet als

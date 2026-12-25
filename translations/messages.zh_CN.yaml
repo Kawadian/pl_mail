@@ -3169,9 +3169,9 @@ header:
         label: '%email% 的用户菜单'
         profile: 个人资料
         rerun_setup: 重新运行初始设置
-        unseen_logs:
-            danger: '日志中有 %count% 条新错误'
-            warn: '日志中有 %count% 条新警告'
+        active_alerts:
+            danger: '此安装有 %count% 个仍未解决的问题'
+            warn: '此安装有 %count% 个仍未解决的问题'
         settings: 设置
         sign_out: 退出登录
         signed_in_as: 当前登录为

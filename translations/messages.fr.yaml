@@ -3494,9 +3494,9 @@ header:
         label: Menu utilisateur de %email%
         profile: Profil
         rerun_setup: Relancer la configuration
-        unseen_logs:
-            danger: '%count% nouvelles erreurs dans le journal'
-            warn: '%count% nouveaux avertissements dans le journal'
+        active_alerts:
+            danger: '%count% problèmes actifs sur cette installation'
+            warn: '%count% problèmes actifs sur cette installation'
         settings: Réglages
         sign_out: Se déconnecter
         signed_in_as: Connecté en tant que

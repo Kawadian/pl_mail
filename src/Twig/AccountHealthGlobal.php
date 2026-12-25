@@ -17,13 +17,13 @@ use Symfony\Contracts\Service\ResetInterface;
  * controller in the middle to thread a variable through.
  *
  * ── Not admin-only, unlike LogAlertGlobal ────────────────────────────────────
- * That one is gated because the log browser is behind ROLE_ADMIN, and an alarm
+ * That one is gated because Administration is behind ROLE_ADMIN, and an alarm
  * about something you cannot open is just an alarm. This is the opposite case:
  * these are the user's OWN accounts and every repair offered is one they are
  * allowed to run. The infrastructure check is the single exception and is asked
  * for separately — see the includeInfrastructure flag.
  *
- * ── Not dismissible, unlike LogAlertGlobal ───────────────────────────────────
+ * ── Not dismissible, same as LogAlertGlobal ──────────────────────────────────
  * There is no counterpart to User::$logsSeenAt here, deliberately. "Seen" is
  * the right model for a log, which is a record of things that happened; it is
  * the wrong model for a condition that is still true. A dot the user can clear

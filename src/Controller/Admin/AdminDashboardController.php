@@ -170,8 +170,10 @@ final class AdminDashboardController extends AbstractController
 
         // Opening the browser is what "seen" means, and the mark is set from
         // the moment it was opened rather than from the newest entry on
-        // screen: anything logged while it is open is genuinely unread, and
-        // the outline should come back for it.
+        // screen: anything logged while it is open is genuinely unread.
+        // The user-menu outline no longer reads this mark — it follows live
+        // failures — but the browser still records when an administrator
+        // last looked.
         /** @var User $user */
         $user = $this->getUser();
         $user->logsSeenAt = new DateTimeImmutable();

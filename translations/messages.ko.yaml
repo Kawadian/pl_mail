@@ -3120,9 +3120,9 @@ header:
         label: '%email% 사용자 메뉴'
         profile: 프로필
         rerun_setup: '초기 설정 다시 실행'
-        unseen_logs:
-            danger: '새 오류 로그 %count%개'
-            warn: '새 경고 로그 %count%개'
+        active_alerts:
+            danger: '이 설치에 아직 남은 문제 %count%개'
+            warn: '이 설치에 아직 남은 문제 %count%개'
         settings: 설정
         sign_out: 로그아웃
         signed_in_as: '로그인 계정'

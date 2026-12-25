@@ -258,10 +258,11 @@ the `X-Request-Id` header of every response; a proxy that sends its own request 
 reference is set, **Clear** is not offered: it deletes by level and channel, and would take more than
 is on screen.
 
-Anything at warning or worse that no administrator has read outlines the user menu on **every** page,
-amber for warnings and red for errors, with a count. Opening the log browser is what marks them
-seen, and the mark is set from the moment it was opened rather than from the newest entry on screen,
-so anything logged while you were reading is still genuinely unread.
+The user menu outline is **not** drawn from this browser. It counts live problems that clear
+themselves when the next run succeeds: a mail account whose last sync or token refresh is still
+failed, a calendar, address book, task list or integration still carrying an error, a job on the
+failure transport, and a process whose heartbeat has gone stale. Opening Logs does not dismiss it.
+A recovered blip stays in the list below until you clear it or the nightly prune runs.
 
 The outline is shown to administrators only. For anyone else it would be an alarm about something
 they are not allowed to look at.

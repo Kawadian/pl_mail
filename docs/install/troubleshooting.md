@@ -174,9 +174,9 @@ channel. In `dev` the same output goes to `var/log/dev.log`.
 
 **The admin log browser.** A second handler writes into the database, and **Admin → Logs** searches
 it: 100 entries a page, filterable by minimum level from info to critical, with the container name on
-each row. The minimum level kept is `APP_DB_LOG_LEVEL`, `warning` by default. Anything at warning or
-worse that nobody has read outlines the user menu — amber or red — on every page, for administrators
-only. Opening the browser is what marks them seen.
+each row. The minimum level kept is `APP_DB_LOG_LEVEL`, `warning` by default. The user menu outline
+for administrators is drawn from live failures — sync, token refresh, failed jobs, stale processes —
+and goes when those recover. This browser is the history of what was logged.
 
 `app:monitoring:prune` keeps 14 days of log entries and 30 days of heartbeats by default, nightly. It
 also removes finished background jobs after 30 days (`--job-days=N`) and trusted devices once they

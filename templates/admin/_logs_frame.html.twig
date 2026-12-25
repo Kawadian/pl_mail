@@ -1,7 +1,7 @@
 {% import '_partials/_card_chrome.html.twig' as chrome %}
-{# Opening this frame is what marks the log seen server-side, but the ring that
-   clears lives on the user menu — outside this frame, and so never re-rendered
-   by loading it. This announces the visit; the topbar listens. #}
+{# Opening this frame still marks the log seen server-side. The user-menu
+   outline no longer follows that mark: it tracks live failures, which clear
+   when the operation recovers rather than when somebody reads the history. #}
 {% import '_partials/_select.html.twig' as select %}
 <turbo-frame id="admin-logs" data-controller="admin--log-seen">
 

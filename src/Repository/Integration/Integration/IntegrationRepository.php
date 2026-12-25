@@ -103,4 +103,14 @@ class IntegrationRepository extends ServiceEntityRepository
 
         return $counts;
     }
+
+    /** Connections whose last probe is still recorded as failed. */
+    public function countWithActiveError(): int
+    {
+        return (int) $this->createQueryBuilder('integration')
+            ->select('COUNT(integration.id)')
+            ->where('integration.lastError IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

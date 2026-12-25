@@ -172,4 +172,14 @@ class AddressBookRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** Address books whose last sync is still recorded as failed. */
+    public function countWithActiveSyncError(): int
+    {
+        return (int) $this->createQueryBuilder('book')
+            ->select('COUNT(book.id)')
+            ->where('book.lastSyncError IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }
