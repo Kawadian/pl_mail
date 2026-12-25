@@ -425,12 +425,12 @@ final class AccountHealthSectionTest extends WebTestCase
      * The other half of the indicator requirement, and the reason there is no
      * "mark as seen" anywhere in this feature.
      *
-     * LogAlertGlobal is dismissible because a log is a record of things that
-     * happened. A health issue is a condition that is still true, and a dot the
+     * A health issue is a condition that is still true, and a dot the
      * user could clear while their mail was still not arriving would be worse
      * than no dot at all — the next time it appeared, they would already have
      * learned that clearing it is what you do. So the only thing that clears it
-     * is the repair, which is what this asserts.
+     * is the repair, which is what this asserts. The admin outline follows the
+     * same rule: live state, not a log somebody has read.
      */
     public function testTheIndicatorAppearsWithTheProblemAndGoesWhenItIsRepaired(): void
     {

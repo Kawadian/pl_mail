@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
+<!-- translated-from: features/admin.md sha1:f92b2f920d965bf93613b3dc4aa787751ba633ab -->
 
 # Administration
 
@@ -289,11 +289,12 @@ Dieselbe Referenz steht im Header `X-Request-Id` jeder Antwort; schickt ein Prox
 Request-ID mit, bleibt sie erhalten. Solange eine Referenz gesetzt ist, gibt es **Leeren** nicht: Es
 löscht nach Stufe und Kanal und würde mehr treffen, als zu sehen ist.
 
-Alles ab Warnstufe, das keine Administratorin und kein Administrator gelesen hat, umrandet auf
-**jeder** Seite das Benutzermenü, bernsteinfarben bei Warnungen und rot bei Fehlern, mit einer
-Zahl. Den Protokollbrowser zu öffnen ist das, was sie als gesehen markiert, und die Marke wird
-auf den Moment des Öffnens gesetzt und nicht auf den neuesten Eintrag auf dem Bildschirm — was
-protokolliert wird, während du liest, bleibt also tatsächlich ungelesen.
+Die Umrandung am Benutzermenü kommt **nicht** aus diesem Browser. Sie zählt aktuelle Probleme,
+die sich beim nächsten erfolgreichen Lauf von selbst lösen: ein Mailkonto, dessen letzter Sync
+oder Token-Refresh noch fehlgeschlagen ist, ein Kalender, Adressbuch, eine Aufgabenliste oder
+Integration mit einem Fehler, ein Job auf dem Failure-Transport und ein Prozess, dessen Heartbeat
+stehen geblieben ist. Protokolle zu öffnen nimmt sie nicht weg. Ein vorübergehender Fehler bleibt
+in der Liste darunter, bis du sie leerst oder das nächtliche Aufräumen läuft.
 
 Die Umrandung sehen nur Administratorinnen und Administratoren. Für alle anderen wäre sie ein
 Alarm über etwas, das sie gar nicht ansehen dürfen.

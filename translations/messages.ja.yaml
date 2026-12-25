@@ -3174,9 +3174,9 @@ header:
         label: '%email%のユーザーメニュー'
         profile: 'プロフィール'
         rerun_setup: 'セットアップをやり直す'
-        unseen_logs:
-            danger: 'ログに新しいエラーが%count%件あります'
-            warn: 'ログに新しい警告が%count%件あります'
+        active_alerts:
+            danger: 'このインストールで未解決の問題が%count%件あります'
+            warn: 'このインストールで未解決の問題が%count%件あります'
         settings: '設定'
         sign_out: 'ログアウト'
         signed_in_as: 'ログイン中のアカウント'

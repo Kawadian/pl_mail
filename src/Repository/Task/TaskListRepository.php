@@ -128,4 +128,14 @@ class TaskListRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** Task lists whose last sync is still recorded as failed. */
+    public function countWithActiveSyncError(): int
+    {
+        return (int) $this->createQueryBuilder('list')
+            ->select('COUNT(list.id)')
+            ->where('list.lastSyncError IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

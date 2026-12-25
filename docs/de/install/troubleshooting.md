@@ -1,4 +1,4 @@
-<!-- translated-from: install/troubleshooting.md sha1:87b1158ec0938f8a10596cca347e512ff31dae1c -->
+<!-- translated-from: install/troubleshooting.md sha1:17a1d3d6a7e9f094b9e2e8813c2d879eefe471e5 -->
 # Fehlersuche
 
 Was `/healthz` bedeutet, wie du eine hängende von einer leeren Warteschlange unterscheidest, wo die
@@ -189,9 +189,10 @@ Deprecations gehen auf einem eigenen Kanal nach stderr. In `dev` geht dieselbe A
 **Der Protokollbrowser im Administrationsbereich.** Ein zweiter Handler schreibt in die Datenbank,
 und **Administration → Protokolle** durchsucht sie: 100 Einträge pro Seite, filterbar nach
 Mindeststufe von Info bis Critical, mit dem Containernamen in jeder Zeile. Die niedrigste
-aufbewahrte Stufe ist `APP_DB_LOG_LEVEL`, standardmäßig `warning`. Alles ab Warnstufe, das noch
-niemand gelesen hat, umrandet das Benutzermenü — bernsteinfarben oder rot — auf jeder Seite, und
-zwar nur für Administratoren. Den Browser zu öffnen ist das, was sie als gesehen markiert.
+aufbewahrte Stufe ist `APP_DB_LOG_LEVEL`, standardmäßig `warning`. Die Umrandung am Benutzermenü
+für Administratoren kommt von aktuellen Fehlern — Sync, Token-Refresh, fehlgeschlagene Jobs,
+stehen gebliebene Prozesse — und verschwindet, wenn die sich legen. Dieser Browser ist die
+Geschichte dessen, was protokolliert wurde.
 
 `app:monitoring:prune` bewahrt standardmäßig 14 Tage Protokolleinträge und 30 Tage Heartbeats auf,
 nächtlich. Außerdem entfernt es fertige Hintergrundjobs nach 30 Tagen (`--job-days=N`) und vertraute

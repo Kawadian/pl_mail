@@ -312,4 +312,14 @@ class CalendarRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** Calendars whose last sync is still recorded as failed. */
+    public function countWithActiveSyncError(): int
+    {
+        return (int) $this->createQueryBuilder('calendar')
+            ->select('COUNT(calendar.id)')
+            ->where('calendar.lastSyncError IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

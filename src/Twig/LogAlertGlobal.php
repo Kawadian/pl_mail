@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\User\User;
-use App\Repository\Monitoring\LogEntry\LogEntryRepository;
+use App\Service\Monitoring\AdminLiveAlertService;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -16,9 +16,15 @@ use Symfony\Contracts\Service\ResetInterface;
  * controller in the middle to thread a variable through — the same reason
  * CalendarGlobal exists.
  *
- * Admins only. The outline is a shortcut to the log browser, and for a user
+ * Admins only. The outline is a shortcut to Administration, and for a user
  * who cannot open it, it would be an alarm about something they are not
  * allowed to look at.
+ *
+ * Live state, not the log. A warning that recovered on the next run stays in
+ * Admin → Logs until somebody clears it or the prune runs; lighting the menu
+ * for that taught admins that the ring meant "something happened" rather than
+ * "something is still wrong". AccountHealthGlobal already works this way for
+ * the user's own accounts. This is the instance-wide counterpart.
  *
  * Per-request memoised, including the null: the button renders once, but a
  * global that queried on every call would be a query per include the moment
@@ -26,18 +32,14 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 class LogAlertGlobal implements ResetInterface
 {
-    /** Monolog's numeric levels, the two the outline distinguishes. */
-    private const int WARNING = 300;
-    private const int ERROR   = 400;
-
     private bool $resolved = false;
 
     /** @var array{tone: string, count: int}|null */
-    private ?array $unseen = null;
+    private ?array $active = null;
 
     public function __construct(
-        private readonly LogEntryRepository $logEntries,
-        private readonly Security           $security,
+        private readonly AdminLiveAlertService $alerts,
+        private readonly Security              $security,
     ) {
     }
 
@@ -52,19 +54,23 @@ class LogAlertGlobal implements ResetInterface
     public function reset(): void
     {
         $this->resolved = false;
-        $this->unseen   = null;
+        $this->active   = null;
     }
 
     /**
-     * The worst thing logged since this admin last opened the log browser, as
-     * a tone and a count, or null when there is nothing they have not seen.
+     * The live problems on this install, as a tone and a count, or null when
+     * there is nothing still wrong.
+     *
+     * Named `unseen` because the topbar has always read `logAlert.unseen`.
+     * The value is no longer "unread log rows": it is conditions that clear
+     * themselves on recovery.
      *
      * @return array{tone: string, count: int}|null
      */
     public function getUnseen(): ?array
     {
         if (true === $this->resolved) {
-            return $this->unseen;
+            return $this->active;
         }
 
         $this->resolved = true;
@@ -74,17 +80,17 @@ class LogAlertGlobal implements ResetInterface
             return null;
         }
 
-        $unseen = $this->logEntries->unseenSince($user->logsSeenAt, self::WARNING);
+        $count = $this->alerts->count();
 
-        if (null === $unseen['level']) {
+        if (0 === $count) {
             return null;
         }
 
-        $this->unseen = [
-            'tone'  => $unseen['level'] >= self::ERROR ? 'danger' : 'warn',
-            'count' => $unseen['count'],
+        $this->active = [
+            'tone'  => 'danger',
+            'count' => $count,
         ];
 
-        return $this->unseen;
+        return $this->active;
     }
 }

@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { setWhen } from "./support/datetime";
 import { test } from "./support/test";
 import { APP_TIMEZONE } from "./support/config";
@@ -20,6 +20,27 @@ import { APP_TIMEZONE } from "./support/config";
  */
 
 const TRIP = "E2E multi-day trip";
+
+/**
+ * Point at a piece of the shading that is actually under the pointer.
+ *
+ * The middle day's hatch starts at midnight. The grid opens on the current
+ * time, and the day headings stay pinned over the top of the scroller, so a
+ * hover twelve pixels from the hatch's own top lands on the heading row
+ * whenever that opening scroll has moved midnight off the top. The same trap
+ * calendar-timegrid already centres a block to avoid. This trip draws no
+ * timed blocks of its own, so the centre of the hatch is empty of chips.
+ */
+async function hoverShading(shading: Locator): Promise<void> {
+    await shading.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+    await shading.hover();
+}
+
+function tripBars(page: Page): Locator {
+    return page
+        .locator('[data-calendar--time-grid-target="scroller"] .sticky.top-8 [data-span-key]')
+        .filter({ hasText: TRIP });
+}
 
 test("an event of a day or more is one bar, and any piece of it lights all of it", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -46,9 +67,7 @@ test("an event of a day or more is one bar, and any piece of it lights all of it
     await setWhen(modal.locator("#event-ends"), `${day(2)}T21:00`);
     await modal.getByRole("button", { name: "Save" }).click();
 
-    const bar = page
-        .locator('[data-calendar--time-grid-target="scroller"] .sticky.top-8 [data-span-key]')
-        .filter({ hasText: TRIP });
+    const bar = tripBars(page);
 
     await expect(bar).toHaveCount(1);
     await expect(bar).toContainText("until");
@@ -67,18 +86,37 @@ test("an event of a day or more is one bar, and any piece of it lights all of it
     await page.mouse.move(5, 5);
     await expect(shading.nth(1)).not.toHaveClass(/\bis-lit\b/);
 
-    // From the middle day's shading, near its top, where no other block can be
-    // in the way: the bar lights, and so does the day after.
-    await shading.nth(1).hover({ position: { x: 12, y: 12 } });
+    // From the middle day's shading: the bar lights, and so does the day after.
+    await hoverShading(shading.nth(1));
     await expect(bar).toHaveClass(/\bis-lit\b/);
     await expect(shading.nth(2)).toHaveClass(/\bis-lit\b/);
 
     // Taken away through the dialog, which is how calendar-timegrid's own
     // dialog-made event goes — and with the same weakness: only when every
-    // step above has passed.
+    // step above has passed. The afterEach below is what keeps a failed hover
+    // from leaving a second bar for the retry.
     await bar.getByRole("button").click();
     await expect(modal).toBeVisible();
     await modal.getByRole("link", { name: "Edit" }).click();
     await modal.getByRole("button", { name: "Delete" }).click();
     await expect(bar).toHaveCount(0);
+});
+
+// A hover that times out never reaches the dialog delete, and CI retries once
+// on the same database. The retry then finds two bars with this title and
+// fails for a reason that has nothing to do with the hover it is retrying.
+test.afterEach(async ({ page }) => {
+    await page.goto("/calendar/week");
+
+    const modal = page.locator("#modal-backdrop");
+    const bars = tripBars(page);
+
+    while ((await bars.count()) > 0) {
+        const remaining = await bars.count();
+        await bars.first().getByRole("button").click();
+        await expect(modal).toBeVisible();
+        await modal.getByRole("link", { name: "Edit" }).click();
+        await modal.getByRole("button", { name: "Delete" }).click();
+        await expect(bars).toHaveCount(remaining - 1);
+    }
 });

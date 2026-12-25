@@ -398,4 +398,20 @@ class AccountRepository extends ServiceEntityRepository
             ->setParameter('account', $account)
             ->execute();
     }
+
+    /**
+     * Accounts whose last sync or token refresh is still recorded as failed.
+     *
+     * Counted in the database: the admin badge asks this on every page, and
+     * hydrating every account to look at two nullable columns would be the
+     * whole install for a number.
+     */
+    public function countWithActiveError(): int
+    {
+        return (int) $this->createQueryBuilder('account')
+            ->select('COUNT(account.id)')
+            ->where('account.lastSyncError IS NOT NULL OR account.oauthLastRefreshError IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

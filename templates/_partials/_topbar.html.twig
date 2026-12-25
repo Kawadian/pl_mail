@@ -600,34 +600,28 @@
 
         {# User menu #}
         {#
-        Outlined when something has been logged at warning or worse that this
-        admin has not looked at yet — the log browser is behind this menu, and
-        an error nobody opens the admin panel to find is an error nobody sees.
-        Amber for warnings, red once anything reached error. Admins only;
-        logAlert answers null for everyone else.
+        Outlined when this install still has a live problem — a failed sync,
+        a dead grant, a given-up job, a stale process. The log browser keeps
+        the history; this ring is the condition that is still true, so it
+        goes when the next successful run clears it. Admins only; logAlert
+        answers null for everyone else.
         #}
-        {% set unseenLogs = logAlert.unseen %}
+        {% set liveAlerts = logAlert.unseen %}
         {% set attention  = accountHealth.attention %}
         <div class="relative ml-1"
-             data-controller="ui--user-menu admin--log-alert"
-             {# The log browser is a frame; this is not in it, so opening or
-                clearing the log leaves the outline exactly where it was until
-                the next full render. It says when it has been read, and the
-                outline goes then. #}
-             data-action="admin--log-seen:seen@document->admin--log-alert#clear">
+             data-controller="ui--user-menu">
             <button id="user-menu-btn"
-                    data-admin--log-alert-target="ring"
                     data-action="click->ui--user-menu#toggle"
                     class="flex cursor-pointer items-center justify-center w-8 h-8 rounded-full bg-accent hover:ring-2 hover:ring-accent/60 hover:ring-offset-1 ring-offset-surface text-accent-ink text-xs font-semibold transition-all
-                           {% if unseenLogs %}ring-2 ring-offset-1 {{ unseenLogs.tone == 'danger' ? 'ring-red-500' : 'ring-amber-500' }}{% endif %}"
+                           {% if liveAlerts %}ring-2 ring-offset-1 {{ liveAlerts.tone == 'danger' ? 'ring-red-500' : 'ring-amber-500' }}{% endif %}"
                     aria-label="{{ 'header.user_menu.label'|trans({ '%email%': app.user.email }) }}"
-                    {# Account health outranks the log line in the tooltip: it is
+                    {# Account health outranks the admin line in the tooltip: it is
                        the user's own mail, and it is the one a non-admin can
-                       ever see. The log wording stays for the admin case. #}
+                       ever see. The live-alert wording stays for the admin case. #}
                     title="{{ attention
                         ? 'header.user_menu.account_attention'|trans({ '%count%': attention.count })
-                        : (unseenLogs
-                            ? ('header.user_menu.unseen_logs.' ~ unseenLogs.tone)|trans({ '%count%': unseenLogs.count })
+                        : (liveAlerts
+                            ? ('header.user_menu.active_alerts.' ~ liveAlerts.tone)|trans({ '%count%': liveAlerts.count })
                             : app.user.email) }}">
                 {# The initial is the fallback, not the design: an avatar is
                    optional and most users never set one. #}
@@ -647,15 +641,14 @@
                 separate element. logAlert already outlines this button for
                 admins; a second ring on the same element would have meant one
                 of the two silently winning, and they mean different things —
-                that one is "there are unread errors in the log", this one is
-                "your mail is not arriving". They can be true at once and an
-                admin has to be able to tell them apart, so this sits in the
-                corner and leaves the outline alone.
+                that one is "something on this install is still failing", this
+                one is "your mail is not arriving". They can be true at once
+                and an admin has to be able to tell them apart, so this sits in
+                the corner and leaves the outline alone.
 
-                Not dismissible, unlike the log outline: there is no seen-at
-                counterpart here on purpose. See AccountHealthGlobal — "seen" is
+                Neither is dismissible. See AccountHealthGlobal — "seen" is
                 the right model for a record of what happened and the wrong one
-                for a condition that is still true. It goes when the problem
+                for a condition that is still true. Both go when the problem
                 goes.
 
                 aria-hidden with the count in the button's title instead: a
@@ -718,7 +711,7 @@
                     The dot on the avatar says something is wrong; this is where
                     it goes. Pointed straight at the health section rather than
                     at settings generally — the same choice the admin entry
-                    below makes for the log browser, and for the same reason: an
+                    below makes for System, and for the same reason: an
                     indicator that lands you on a page where you still have to
                     hunt has only moved the hunting.
                 #}
@@ -738,19 +731,19 @@
                 </a>
                 {% if is_granted('ROLE_ADMIN') %}
                     {# The outline on the button says something is wrong; this
-                       says where to go, and links straight to the log browser
-                       rather than the dashboard it is a tab of. #}
-                    <a href="{{ unseenLogs ? path('app_admin_dashboard', { section: 'logs' }) : path('app_admin_dashboard') }}"
+                       says where to go. System is the live picture — processes,
+                       tokens, failed jobs — rather than the log of what already
+                       happened. #}
+                    <a href="{{ path('app_admin_dashboard') }}"
                        class="flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover">
                         <i class="fa-solid fa-gauge-high w-4 text-gray-400" aria-hidden="true"></i>
                         {{ 'header.user_menu.admin'|trans }}
-                        {% if unseenLogs %}
-                            <span data-admin--log-alert-target="badge"
-                                  class="ml-auto inline-flex items-center gap-1.5 text-xs
-                                         {{ unseenLogs.tone == 'danger' ? 'text-danger' : 'text-warning' }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ unseenLogs.tone == 'danger' ? 'bg-red-500' : 'bg-amber-500' }}"
+                        {% if liveAlerts %}
+                            <span class="ml-auto inline-flex items-center gap-1.5 text-xs
+                                         {{ liveAlerts.tone == 'danger' ? 'text-danger' : 'text-warning' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ liveAlerts.tone == 'danger' ? 'bg-red-500' : 'bg-amber-500' }}"
                                       aria-hidden="true"></span>
-                                {{ unseenLogs.count }}
+                                {{ liveAlerts.count }}
                             </span>
                         {% endif %}
                     </a>

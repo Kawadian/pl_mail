@@ -100,6 +100,21 @@ final readonly class MessengerQueueRepository
     }
 
     /**
+     * How many messages sit on the failure transport.
+     *
+     * COUNT rather than listing envelopes: the admin badge asks this on every
+     * page, and deserialising the dead letters is what the Failed messages
+     * card is for.
+     */
+    public function countFailed(): int
+    {
+        return (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM messenger_messages WHERE queue_name = :failed',
+            ['failed' => 'failed'],
+        );
+    }
+
+    /**
      * Whether one queue has work that is due or in hand right now.
      *
      * What bulk classification asks about the live queue before each model
